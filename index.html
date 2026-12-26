@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数学物理方程 · 特殊函数实验室（免安装）</title>
+<style>
+:root{
+  --bg:#f2f5f9;--panel:#fff;--ink:#172033;--muted:#59677a;--navy:#174a7a;
+  --blue:#1769aa;--orange:#d85b1c;--green:#23875a;--red:#b82035;--line:#d6dee8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft YaHei UI","Segoe UI",sans-serif}
+.app{display:grid;grid-template-columns:330px minmax(520px,1fr);min-height:100vh}
+.sidebar{background:var(--panel);border-right:1px solid var(--line);padding:16px;overflow:auto}
+h1{font-size:19px;line-height:1.3;margin:0 0 4px;color:var(--navy)}
+.sub{color:var(--muted);font-size:12px;margin-bottom:14px}
+.group{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+label{display:block;font-size:12px;color:#30445b;margin:9px 0 4px;font-weight:600}
+select,input[type=number]{width:100%;height:34px;border:1px solid #b9c6d5;border-radius:6px;background:#fff;color:var(--ink);padding:4px 8px;font:inherit;font-size:13px}
+select:focus,input:focus{outline:2px solid #8fc0e8;border-color:#4b91c8}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.checks{display:grid;gap:7px;margin-top:11px;font-size:12.5px}
+.checks label{display:flex;align-items:center;gap:7px;margin:0;font-weight:500}
+.buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+button{height:36px;border:1px solid #aebdce;border-radius:7px;background:#f8fafc;color:#203752;font-weight:600;cursor:pointer}
+button.primary{background:#1769aa;color:white;border-color:#1769aa}
+button:hover{filter:brightness(.97)}
+.status{font-size:12px;color:#3f5d75;margin-top:12px;min-height:32px}
+.workspace{padding:14px;display:grid;grid-template-rows:minmax(480px,1fr) 178px;gap:10px;min-width:0}
+.plot-panel,.info-panel{background:white;border:1px solid var(--line);border-radius:9px;box-shadow:0 2px 8px rgba(30,50,70,.05)}
+.plot-panel{position:relative;min-width:0;padding:8px}
+canvas{display:block;width:100%;height:100%;min-height:460px}
+.info-panel{padding:10px 13px;overflow:auto;font-size:12.5px;line-height:1.55;white-space:pre-wrap}
+.hint{color:var(--muted);font-size:11.5px;line-height:1.5;margin-top:10px}
+.tag{display:inline-block;background:#e7f0f8;color:#22577e;border-radius:4px;padding:1px 6px;margin-right:5px;font-size:11px}
+@media(max-width:900px){.app{grid-template-columns:1fr}.sidebar{border-right:0;border-bottom:1px solid var(--line)}.workspace{grid-template-rows:520px 200px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <h1>特殊函数交互实验室</h1>
+    <div class="sub">免安装离线版 · 函数曲线与公式数值验证</div>
+
+    <div class="group">
+      <label for="mode">工作模式</label>
+      <select id="mode">
+        <option value="function">函数曲线：观察性质</option>
+        <option value="verify">公式验证：比较左右两边与残差</option>
+      </select>
+
+      <label for="family">函数族</label>
+      <select id="family">
+        <option value="legendre">Legendre：P_l 与 Q_l</option>
+        <option value="associated">连带 Legendre：P_l^m</option>
+        <option value="bessel" selected>Bessel：J_ν 与 N_ν</option>
+        <option value="hankel">Hankel：H_ν^(1) 与 H_ν^(2)</option>
+        <option value="modified">修正 Bessel：I_ν 与 K_ν</option>
+        <option value="spherical">球 Bessel：j_l 与 n_l</option>
+        <option value="half">半奇数阶 Bessel</option>
+        <option value="gamma">Gamma 与 digamma</option>
+        <option value="erf">误差函数 erf 与 erfc</option>
+      </select>
+    </div>
+
+    <div class="group">
+      <div class="row">
+        <div><label for="l">整数阶 l</label><input id="l" type="number" min="0" max="20" step="1" value="3"></div>
+        <div><label for="nu">实数阶 ν</label><input id="nu" type="number" min="0" max="20" step="0.1" value="3"></div>
+      </div>
+      <div class="row">
+        <div><label for="m">次数 m</label><input id="m" type="number" min="0" max="20" step="1" value="1"></div>
+        <div><label for="param">生成函数参数 t</label><input id="param" type="number" min="-0.8" max="0.8" step="0.05" value="0.35"></div>
+      </div>
+      <div class="row">
+        <div><label for="xmin">x 最小值</label><input id="xmin" type="number" step="0.01" value="0.08"></div>
+        <div><label for="xmax">x 最大值</label><input id="xmax" type="number" step="0.01" value="20"></div>
+      </div>
+
+      <div id="verifyWrap" hidden>
+        <label for="identity">要验证的恒等式</label>
+        <select id="identity"></select>
+      </div>
+
+      <label for="complexMode">Hankel 复函数显示</label>
+      <select id="complexMode">
+        <option>实部 Re</option><option>虚部 Im</option><option selected>模 |f|</option><option>相位 angle</option>
+      </select>
+    </div>
+
+    <div class="checks">
+      <label><input id="second" type="checkbox" checked> 显示第二解 / 对照函数</label>
+      <label><input id="zeros" type="checkbox" checked> 标注第一函数的实零点</label>
+      <label><input id="derivative" type="checkbox"> 叠加第一函数的一阶导数</label>
+      <label><input id="logY" type="checkbox"> 函数模式使用对数纵轴</label>
+      <label><input id="grid" type="checkbox" checked> 显示坐标网格</label>
+    </div>
+
+    <div class="buttons">
+      <button class="primary" id="redraw">立即重绘</button>
+      <button id="reset">恢复默认</button>
+      <button id="save">保存 PNG</button>
+      <button id="nextExample">换一个观察例子</button>
+    </div>
+    <div class="status" id="status">就绪</div>
+    <div class="hint">
+      公式验证时：<span class="tag" style="background:#dcecff;color:#1769aa">蓝实线</span>为左边，
+      <span class="tag" style="background:#ffe8dc;color:#c24c13">橙虚线</span>为右边；
+      下图显示对数绝对残差。奇异点附近出现尖峰属于发散，不代表恒等式失效。
+    </div>
+  </aside>
+
+  <main class="workspace">
+    <section class="plot-panel"><canvas id="plot"></canvas></section>
+    <section class="info-panel" id="info">正在初始化…</section>
+  </main>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const plotCanvas=$("plot"), ctx=plotCanvas.getContext("2d");
+const COL={blue:"#1769aa",orange:"#d85b1c",green:"#23875a",red:"#c92136",grid:"#dfe6ee",axis:"#405166",ink:"#172033",muted:"#627186"};
+const DEFAULTS={mode:"function",family:"bessel",l:3,nu:3,m:1,param:.35,xmin:.08,xmax:20,second:true,zeros:true,derivative:false,logY:false,grid:true,complexMode:"模 |f|"};
+
+/* ---------- Numerical special functions, no external libraries ---------- */
+function recurrenceP(n,x){
+  if(n<0)return new Float64Array(x.length);
+  if(n===0)return new Float64Array(x.length).fill(1);
+  if(n===1)return x.slice();
+  let p0=new Float64Array(x.length).fill(1),p1=x.slice();
+  for(let k=1;k<n;k++){
+    const pk=new Float64Array(x.length);
+    for(let i=0;i<x.length;i++)pk[i]=((2*k+1)*x[i]*p1[i]-k*p0[i])/(k+1);
+    p0=p1;p1=pk;
+  }return p1;
+}
+function legendreQ(n,x){
+  const q0=new Float64Array(x.length);
+  for(let i=0;i<x.length;i++)q0[i]=.5*Math.log(Math.abs((1+x[i])/(1-x[i])));
+  if(n===0)return q0;
+  const q1=new Float64Array(x.length);
+  for(let i=0;i<x.length;i++)q1[i]=x[i]*q0[i]-1;
+  if(n===1)return q1;
+  let qm1=q0,qc=q1;
+  for(let k=1;k<n;k++){
+    const qn=new Float64Array(x.length);
+    for(let i=0;i<x.length;i++)qn[i]=((2*k+1)*x[i]*qc[i]-k*qm1[i])/(k+1);
+    qm1=qc;qc=qn;
+  }return qc;
+}
+function associatedP(l,m,x){
+  if(m<0||m>l)return new Float64Array(x.length);
+  if(m===0)return recurrenceP(l,x);
+  let pmm=new Float64Array(x.length).fill(1);
+  for(let k=1;k<=m;k++){
+    for(let i=0;i<x.length;i++)pmm[i]=-(2*k-1)*Math.sqrt(Math.max(0,1-x[i]*x[i]))*pmm[i];
+  }
+  if(l===m)return pmm;
+  let pm1=new Float64Array(x.length);
+  for(let i=0;i<x.length;i++)pm1[i]=(2*m+1)*x[i]*pmm[i];
+  if(l===m+1)return pm1;
+  for(let k=m+2;k<=l;k++){
+    const pk=new Float64Array(x.length);
+    for(let i=0;i<x.length;i++)pk[i]=((2*k-1)*x[i]*pm1[i]-(k+m-1)*pmm[i])/(k-m);
+    pmm=pm1;pm1=pk;
+  }return pm1;
+}
+function gammaFn(z){
+  const g=7,p=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  if(z<.5)return Math.PI/(Math.sin(Math.PI*z)*gammaFn(1-z));
+  z-=1;let a=p[0];const t=z+g+.5;
+  for(let i=1;i<g+2;i++)a+=p[i]/(z+i);
+  return Math.sqrt(2*Math.PI)*Math.pow(t,z+.5)*Math.exp(-t)*a;
+}
+function digamma(z){
+  if(z<=0&&Math.abs(z-Math.round(z))>1e-10)return digamma(1-z)-Math.PI/Math.tan(Math.PI*z);
+  if(z<=0)return NaN;
+  let acc=0;
+  while(z<8){acc-=1/z;z+=1}
+  const z2=1/(z*z);
+  return acc+Math.log(z)-.5/z-z2*(1/12-z2*(1/120-z2/252));
+}
+function besselJ(nu,x){
+  if(x===0)return nu===0?1:0;
+  if(nu>=0){
+    const z=x/2;let term=Math.pow(z,nu)/gammaFn(nu+1),sum=term;
+    for(let k=1;k<400;k++){term*=-z*z/(k*(k+nu));sum+=term;if(Math.abs(term)<1e-15*Math.max(1,Math.abs(sum))&&k>20)break}
+    return sum;
+  }
+  return Math.cos(Math.PI*nu)*besselJ(-nu,x)-Math.sin(Math.PI*nu)*besselY(-nu,x);
+}
+function besselY(nu,x){
+  if(x<=0)return NaN;
+  const n=Math.round(nu);
+  if(Math.abs(nu-n)<1e-10){
+    const z=x/2,jn=besselJ(n,x);let sum=0;
+    for(let k=0;k<n;k++){
+      const c=factorial(n-k-1)/factorial(k)*Math.pow(z,2*k-n);sum+=c;
+    }
+    let tail=0,term=Math.pow(z,n)/factorial(n);
+    for(let k=0;k<400;k++){
+      if(k>0)term*=-z*z/(k*(n+k));
+      const bracket=digamma(n+k+1)+digamma(k+1);tail+=term*bracket;
+      if(Math.abs(term*bracket)<1e-15*Math.max(1,Math.abs(tail))&&k>20)break;
+    }
+    return (2/Math.PI)*jn*Math.log(z)-sum/Math.PI-tail/Math.PI;
+  }
+  return (Math.cos(Math.PI*nu)*besselJ(nu,x)-besselJ(-nu,x))/Math.sin(Math.PI*nu);
+}
+function besselI(nu,x){
+  if(x===0)return nu===0?1:0;
+  const z=x/2;let term=Math.pow(z,nu)/gammaFn(nu+1),sum=term;
+  for(let k=1;k<400;k++){term*=z*z/(k*(k+nu));sum+=term;if(Math.abs(term)<1e-15*Math.max(1,Math.abs(sum))&&k>20)break}
+  return sum;
+}
+function besselK(nu,x){
+  if(x<=0)return Infinity;
+  const n=Math.round(nu);
+  if(Math.abs(nu-n)>1e-10)return Math.PI/(2*Math.sin(Math.PI*nu))*(besselI(-nu,x)-besselI(nu,x));
+  // Integral K_nu(x)=∫ exp(-x cosh t) cosh(nu t) dt, stable for the app's range.
+  const M=700,T=12,h=T/M;let s=0;
+  for(let i=0;i<=M;i++){
+    const t=i*h,c=Math.cosh(t);
+    const e1=-x*c+nu*t,e2=-x*c-nu*t;
+    let v=0;
+    if(e1>-745)v+=.5*Math.exp(e1);
+    if(e2>-745)v+=.5*Math.exp(e2);
+    s+=(i===0||i===M?.5:1)*v;
+  }
+  return s*h;
+}
+function erfFn(x){
+  const s=Math.sign(x);x=Math.abs(x);
+  const t=1/(1+.3275911*x);
+  const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);
+  return s*y;
+}
+function factorial(n){let v=1;for(let k=2;k<=n;k++)v*=k;return v}
+function realArray(fn,x,map){const y=new Float64Array(x.length);for(let i=0;i<x.length;i++)y[i]=fn(x[i]);return y}
+function jComplex(re,im){return {re,im}}
+function cmul(z,w){return jComplex(z.re*w.re-z.im*w.im,z.re*w.im+z.im*w.re)}
+function cadd(z,w){return jComplex(z.re+w.re,z.im+w.im)}
+function csub(z,w){return jComplex(z.re-w.re,z.im-w.im)}
+function cconj(z){return jComplex(z.re,-z.im)}
+function cmag(z){return Math.hypot(z.re,z.im)}
+function sphericalJ(l,x){
+  const y=new Float64Array(x.length),nu=l+.5;
+  for(let i=0;i<x.length;i++)y[i]=x[i]===0?(l===0?1:0):Math.sqrt(Math.PI/(2*x[i]))*besselJ(nu,x[i]);
+  return y;
+}
+function sphericalN(l,x){
+  const y=new Float64Array(x.length),nu=l+.5;
+  for(let i=0;i<x.length;i++)y[i]=x[i]===0?-Infinity:Math.sqrt(Math.PI/(2*x[i]))*besselY(nu,x[i]);
+  return y;
+}
+function numDerivative(fn,x){
+  return realArray(v=>{const h=Math.max(1e-5,Math.abs(v)*2e-5);return(fn(v+h)-fn(v-h))/(2*h)},x);
+}
+function gammaFnSafe(z){if(z<=0&&Math.abs(z-Math.round(z))<1e-10)return z===0?Infinity:NaN;return gammaFn(z)}
+
+/* ---------- State and UI ---------- */
+function stateFromUI(){
+  return {mode:$("mode").value,family:$("family").value,l:clampInt($("l").value,0,20),nu:clampNum($("nu").value,0,20),m:clampInt($("m").value,0,20),param:clampNum($("param").value,-.8,.8),xmin:Number($("xmin").value),xmax:Number($("xmax").value),second:$("second").checked,zeros:$("zeros").checked,derivative:$("derivative").checked,logY:$("logY").checked,grid:$("grid").checked,complexMode:$("complexMode").value};
+}
+function clampInt(v,a,b){v=Math.round(Number(v)||0);return Math.max(a,Math.min(b,v))}
+function clampNum(v,a,b){v=Number(v)||0;return Math.max(a,Math.min(b,v))}
+const ranges={legendre:[-.995,.995],associated:[-.99,.99],bessel:[.08,20],hankel:[.08,20],modified:[.12,8],spherical:[.08,20],half:[.08,20],gamma:[.12,8],erf:[-3,3]};
+function familyLabels(){
+  return {legendre:"Legendre：P_l 与 Q_l",associated:"连带 Legendre：P_l^m",bessel:"Bessel：J_ν 与 N_ν",hankel:"Hankel：H_ν^(1) 与 H_ν^(2)",modified:"修正 Bessel：I_ν 与 K_ν",spherical:"球 Bessel：j_l 与 n_l",half:"半奇数阶 Bessel",gamma:"Gamma Γ(x) 与 digamma ψ(x)",erf:"误差函数 erf(x) 与 erfc(x)"};
+}
+const identities={
+  legendre:[["rec","三项递推：(l+1)P_{l+1}=(2l+1)xP_l-lP_{l-1}"],["derivative","导数公式：(1-x²)P_l′=l(P_{l-1}-xP_l)"],["generating","生成函数：精确值与截断到 l 阶的级数"]],
+  associated:[["rec","相邻阶递推：(l-m+1)P_{l+1}^m=(2l+1)xP_l^m-(l+m)P_{l-1}^m"],["parity","镜像对称：P_l^m(-x)=(-1)^(l+m)P_l^m(x)"]],
+  bessel:[["rec","相邻阶递推：J_{ν-1}+J_{ν+1}=2νJ_ν/x"],["derivative","乘幂导数：(x^νJ_ν)′=x^νJ_{ν-1}"],["wronskian","Wronskian：J_νN_ν′-J_ν′N_ν=2/(πx)"]],
+  hankel:[["wronskian","Wronskian：H^(1)H^(2)′−H^(1)′H^(2)=−4i/(πx)"],["modulus","模恒等式：|H^(1)|=|H^(2)|=sqrt(J²+N²)"]],
+  modified:[["rec","I 递推：I_{ν-1}-I_{ν+1}=2νI_ν/x"],["wronskian","Wronskian：I_νK_ν′-I_ν′K_ν=−1/x"]],
+  spherical:[["recj","球 Bessel：(2l+1)j_l/x=j_{l-1}+j_{l+1}"],["small","原点渐近：j_l/(x^l/(2l+1)!!)→1"]],
+  half:[["rec","Bessel 相邻阶递推"],["elem","J_{1/2}=sqrt(2/(πx))sin x"]],
+  gamma:[["recurrence","递推 Γ(x+1)=xΓ(x)"],["reflection","反射公式 Γ(x)Γ(1-x)=π/sin(πx)"]],
+  erf:[["complement","erf(x)+erfc(x)=1"],["symmetry","erf(-x)+erf(x)=0"]]
+};
+
+/* ---------- Curve generation ---------- */
+function makeX(s){
+  const n=1400,x=new Float64Array(n),d=(s.xmax-s.xmin)/(n-1);
+  for(let i=0;i<n;i++)x[i]=s.xmin+i*d;return x;
+}
+function displayComplex(arr,mode){
+  const y=new Float64Array(arr.length);
+  for(let i=0;i<arr.length;i++){
+    const z=arr[i];
+    y[i]=mode==="实部 Re"?z.re:mode==="虚部 Im"?z.im:mode==="模 |f|"?cmag(z):Math.atan2(z.im,z.re);
+  }return y;
+}
+function functionData(s,x){
+  const P=familyLabels(),f=s.family,nu=s.nu,l=s.l,m=Math.min(s.m,Math.max(0,s.l));
+  let a=new Float64Array(x.length),b=null,na="",nb="",info="",equation="",complex=false;
+  if(f==="legendre"){
+    a=recurrenceP(l,x);b=legendreQ(l,x);na=`P_${l}(x)`;nb=`Q_${l}(x)`;
+    equation="(1-x²)y″−2xy′+l(l+1)y=0";
+    info=`当前 l=${l}。P_l(-x)=(-1)^lP_l(x)，P_l(1)=1；Q_l 在 ±1 对数发散，球面有界解舍去 Q_l。\n观察：改变 l，数一数 P_l 在 (-1,1) 内恰有 l 个零点。`;
+  }else if(f==="associated"){
+    a=associatedP(l,m,x);b=null;na=`P_${l}^${m}(x)`;
+    equation="(1-x²)y″−2xy′+[l(l+1)−m²/(1-x²)]y=0";
+    info=`当前 l=${l}, m=${m}。P_l^m=(-1)^m(1-x²)^(m/2)d^mP_l/dx^m。\n增大 m：极轴附近出现 (1-x²)^(m/2) 因子，收敛到零更快。`;
+  }else if(f==="bessel"){
+    a=realArray(v=>besselJ(nu,v),x);b=realArray(v=>besselY(nu,v),x);na=`J_${nu.toFixed(2)}(x)`;nb=`N_${nu.toFixed(2)}(x)`;
+    equation="x²y″+xy′+(x²−ν²)y=0";
+    info=`当前 ν=${nu.toFixed(2)}。J_ν 在原点 ~(x/2)^ν/Γ(ν+1)，N_ν 在原点奇异。\nJ_ν 零点决定圆膜频率；N_ν 用于圆环或外域。增大 ν，观察振荡起点向右移动。`;
+  }else if(f==="hankel"){
+    const h1=[],h2=[];for(let i=0;i<x.length;i++){const j=besselJ(nu,x[i]),n=besselY(nu,x[i]);h1.push(jComplex(j,n));h2.push(jComplex(j,-n))}
+    a=displayComplex(h1,s.complexMode);b=displayComplex(h2,s.complexMode);complex=true;na=`H_${nu.toFixed(2)}^(1)`;nb=`H_${nu.toFixed(2)}^(2)`;
+    equation="H_ν^(1)=J_ν+iN_ν，H_ν^(2)=J_ν−iN_ν";
+    info=`当前 ν=${nu.toFixed(2)}，显示方式：${s.complexMode}。\n切到“模”：远场约 sqrt(2/(πx))；切到“相位”：远场趋近直线，对应出射/入射柱面波。`;
+  }else if(f==="modified"){
+    a=realArray(v=>besselI(nu,v),x);b=realArray(v=>besselK(nu,v),x);na=`I_${nu.toFixed(2)}(x)`;nb=`K_${nu.toFixed(2)}(x)`;
+    equation="x²y″+xy′−(x²+ν²)y=0";
+    info=`当前 ν=${nu.toFixed(2)}。I_ν 在 x>0 为正且增长，K_ν 在 0 奇异且衰减。\n建议勾选对数纵轴：I_ν 的直线斜率对应 e^x 增长，K_ν 对应 e^(−x) 衰减。`;
+  }else if(f==="spherical"){
+    a=sphericalJ(l,x);b=sphericalN(l,x);na=`j_${l}(x)`;nb=`n_${l}(x)`;
+    equation="x²y″+2xy′+[x²−l(l+1)]y=0";
+    info=`当前 l=${l}。小 x：j_l~x^l/(2l+1)!!，n_l~−(2l−1)!!/x^(l+1)。\n比较 l=0,1,2：j_l 在原点附近依次像常数、x、x²；n_l 始终奇异。`;
+  }else if(f==="half"){
+    const nuH=l+.5;a=realArray(v=>besselJ(nuH,v),x);b=realArray(v=>besselJ(-nuH,v),x);na=`J_${l+1/2}(x)`;nb=`J_−${l+1/2}(x)`;
+    equation="x²y″+xy′+[x²−(l+1/2)²]y=0";
+    info=`当前 ν=${nuH}。J_{1/2}=sqrt(2/(πx))sin x，J_{−1/2}=sqrt(2/(πx))cos x。\n任意半奇数阶都能由 sin、cos 与幂函数组合。`;
+  }else if(f==="gamma"){
+    a=realArray(gammaFnSafe,x);b=realArray(digamma,x);na="Γ(x)";nb="ψ(x)=Γ′(x)/Γ(x)";
+    equation="Γ(x+1)=xΓ(x)，ψ(x+1)=ψ(x)+1/x";
+    info="Γ 在 x=0,−1,−2,… 有单极点；ψ 在正半轴单调递增。\n把 xmin 调到负数，可观察极点两侧的符号跳变和发散。";
+  }else if(f==="erf"){
+    a=realArray(erfFn,x);b=realArray(v=>1-erfFn(v),x);na="erf(x)";nb="erfc(x)";
+    equation="erf(x)=2/sqrt(π)∫₀^x e^(−t²)dt";
+    info="erf 为奇函数，erf(0)=0，erf(+∞)=1；erfc=1−erf。\n半无界热传导：u/u₀=erfc[x/(2sqrt(κt))]。";
+  }
+  if(s.derivative&&!complex&&!s.verification){
+    // numerical derivative added by caller
+  }
+  return {a,b,na,nb,info,equation,complex};
+}
+
+function verificationData(s,x){
+  const f=s.family,l=s.l,nu=s.nu,m=Math.min(s.m,l),id=$("identity").value;
+  let L=new Float64Array(x.length),R=new Float64Array(x.length),nameL="",nameR="",note="";
+  if(f==="legendre"){
+    if(id==="rec"){
+      const pLm1=recurrenceP(l-1,x),pL=recurrenceP(l,x),pLp1=recurrenceP(l+1,x);
+      for(let i=0;i<x.length;i++){L[i]=(l+1)*pLp1[i];R[i]=(2*l+1)*x[i]*pL[i]-l*pLm1[i]}
+      nameL="(l+1)P_{l+1}";nameR="(2l+1)xP_l−lP_{l-1}";
+    }else if(id==="derivative"){
+      const pL=recurrenceP(l,x),pLm1=recurrenceP(l-1,x),dp=numDerivative(v=>recurrenceP(l,[v])[0],x);
+      for(let i=0;i<x.length;i++){L[i]=(1-x[i]*x[i])*dp[i];R[i]=l*(pLm1[i]-x[i]*pL[i])}
+      nameL="(1−x²)P_l′";nameR="l(P_{l-1}−xP_l)";
+    }else{
+      const t=s.param;
+      for(let i=0;i<x.length;i++){
+        L[i]=1/Math.sqrt(1-2*x[i]*t+t*t);
+        let sum=0,pt=1;
+        for(let k=0;k<=l;k++){sum+=recurrenceP(k,[x[i]])[0]*pt;pt*=t}
+        R[i]=sum;
+      }
+      nameL="精确生成函数";nameR=`截断到 l=${l} 阶`;
+      note=`参数 t=${t.toFixed(2)}。增大 l 或减小 |t|，两条曲线及残差应越来越重合。`;
+    }
+  }else if(f==="associated"){
+    if(id==="rec"){
+      const pm=associatedP(l,m,x),pLm=associatedP(l-1,m,x),pLp=associatedP(l+1,m,x);
+      for(let i=0;i<x.length;i++){L[i]=(l-m+1)*pLp[i];R[i]=(2*l+1)*x[i]*pm[i]-(l+m)*pLm[i]}
+      nameL="(l−m+1)P_{l+1}^m";nameR="(2l+1)xP_l^m−(l+m)P_{l-1}^m";
+    }else{
+      const pm=associatedP(l,m,x),xneg=new Float64Array(x.length);for(let i=0;i<x.length;i++)xneg[i]=-x[i];const pneg=associatedP(l,m,xneg),sgn=Math.pow(-1,l+m);
+      for(let i=0;i<x.length;i++){L[i]=pneg[i];R[i]=sgn*pm[i]}
+      nameL="P_l^m(−x)";nameR="(−1)^(l+m)P_l^m(x)";
+    }
+  }else if(f==="bessel"){
+    if(id==="rec"){
+      for(let i=0;i<x.length;i++){L[i]=besselJ(nu-1,x[i])+besselJ(nu+1,x[i]);R[i]=2*nu*besselJ(nu,x[i])/x[i]}
+      nameL="J_{ν-1}+J_{ν+1}";nameR="2νJ_ν/x";
+    }else if(id==="derivative"){
+      for(let i=0;i<x.length;i++){
+        const h=Math.max(1e-5,x[i]*1e-5),q1=Math.pow(x[i]+h,nu)*besselJ(nu,x[i]+h),q0=Math.pow(Math.max(0,x[i]-h),nu)*besselJ(nu,Math.max(0,x[i]-h));
+        L[i]=(q1-q0)/(2*h);R[i]=Math.pow(x[i],nu)*besselJ(nu-1,x[i]);
+      }nameL="数值导数 (x^νJ_ν)′";nameR="x^νJ_{ν-1}";
+    }else{
+      const dJ=numDerivative(v=>besselJ(nu,v),x),dY=numDerivative(v=>besselY(nu,v),x);
+      for(let i=0;i<x.length;i++){L[i]=besselJ(nu,x[i])*dY[i]-dJ[i]*besselY(nu,x[i]);R[i]=2/(Math.PI*x[i])}
+      nameL="J_νN_ν′−J_ν′N_ν";nameR="2/(πx)";
+    }
+  }else if(f==="hankel"){
+    if(id==="wronskian"){
+      const dJ=numDerivative(v=>besselJ(nu,v),x),dY=numDerivative(v=>besselY(nu,v),x);
+      for(let i=0;i<x.length;i++){
+        const h1r=besselJ(nu,x[i]),h1i=besselY(nu,x[i]),h2r=h1r,h2i=-h1i,d1r=dJ[i],d1i=dY[i],d2r=d1r,d2i=-d1i;
+        const lhsr=h1r*d2r-h1i*d2i-h2r*d1r+h2i*d1i,lhsi=h1r*d2i+h1i*d2r-h2r*d1i-h2i*d1r;
+        R[i]=0; // store via wrapper arrays below
+        L[i]=Math.hypot(lhsr,lhsi);
+      }
+      for(let i=0;i<x.length;i++)R[i]=4/(Math.PI*x[i]);
+      nameL="|W{H^(1),H^(2)}|";nameR="|−4i/(πx)|";
+    }else{
+      for(let i=0;i<x.length;i++){L[i]=Math.hypot(besselJ(nu,x[i]),besselY(nu,x[i]));R[i]=Math.hypot(besselJ(nu,x[i]),besselY(nu,x[i]))}
+      nameL="|H^(1)|=|J+iN|";nameR="|H^(2)|=|J−iN|";
+    }
+  }else if(f==="modified"){
+    if(id==="rec"){
+      for(let i=0;i<x.length;i++){L[i]=besselI(nu-1,x[i])-besselI(nu+1,x[i]);R[i]=2*nu*besselI(nu,x[i])/x[i]}
+      nameL="I_{ν-1}−I_{ν+1}";nameR="2νI_ν/x";
+    }else{
+      const dI=numDerivative(v=>besselI(nu,v),x),dK=numDerivative(v=>besselK(nu,v),x);
+      for(let i=0;i<x.length;i++){L[i]=besselI(nu,x[i])*dK[i]-dI[i]*besselK(nu,x[i]);R[i]=-1/x[i]}
+      nameL="I_νK_ν′−I_ν′K_ν";nameR="−1/x";
+    }
+  }else if(f==="spherical"){
+    if(id==="recj"){
+      const jm=sphericalJ(l-1,x),j=sphericalJ(l,x),jp=sphericalJ(l+1,x);
+      for(let i=0;i<x.length;i++){L[i]=(2*l+1)*j[i]/x[i];R[i]=jm[i]+jp[i]}
+      nameL="(2l+1)j_l/x";nameR="j_{l-1}+j_{l+1}";
+    }else{
+      const j=sphericalJ(l,x),norm=Math.pow(2*l+1,0);let df=1;for(let k=1;k<=l;k++)df*=(2*k+1);
+      for(let i=0;i<x.length;i++){L[i]=j[i];R[i]=Math.pow(x[i],l)/df}
+      nameL="j_l(x)";nameR="x^l/(2l+1)!!";
+      note="小 x 区间最明显；区间过大时两条曲线差异是渐近式的高阶项，不是错误。";
+    }
+  }else if(f==="half"){
+    const nuH=l+.5;
+    if(id==="elem"){
+      const j=realArray(v=>besselJ(.5,v),x);
+      for(let i=0;i<x.length;i++){L[i]=j[i];R[i]=Math.sqrt(2/(Math.PI*x[i]))*Math.sin(x[i])}
+      nameL="J_{1/2}(x)";nameR="sqrt(2/(πx))sin x";
+    }else{
+      for(let i=0;i<x.length;i++){L[i]=besselJ(nuH-1,x[i])+besselJ(nuH+1,x[i]);R[i]=2*nuH*besselJ(nuH,x[i])/x[i]}
+      nameL="J_{ν-1}+J_{ν+1}";nameR="2νJ_ν/x";
+    }
+  }else if(f==="gamma"){
+    if(id==="recurrence"){
+      for(let i=0;i<x.length;i++){L[i]=gammaFnSafe(x[i]+1);R[i]=x[i]*gammaFnSafe(x[i])}
+      nameL="Γ(x+1)";nameR="xΓ(x)";
+    }else{
+      for(let i=0;i<x.length;i++){
+        const sX=Math.sin(Math.PI*x[i]);L[i]=gammaFnSafe(x[i])*gammaFnSafe(1-x[i])*sX;R[i]=Math.PI;
+      }
+      nameL="Γ(x)Γ(1−x)sin(πx)";nameR="π";
+      note="整数 x 附近会因极点与零点相消出现数值尖峰；避开整数更容易看清恒等式。";
+    }
+  }else{
+    if(id==="complement"){
+      for(let i=0;i<x.length;i++){L[i]=erfFn(x[i])+1-erfFn(x[i]);R[i]=1}
+      nameL="erf(x)+erfc(x)";nameR="1";
+    }else{
+      for(let i=0;i<x.length;i++){L[i]=erfFn(-x[i])+erfFn(x[i]);R[i]=0}
+      nameL="erf(−x)+erf(x)";nameR="0";
+    }
+  }
+  const residual=new Float64Array(x.length);
+  for(let i=0;i<x.length;i++)residual[i]=Math.abs(L[i]-R[i]);
+  return {L,R,residual,nameL,nameR,note};
+}
+
+/* ---------- Canvas drawing ---------- */
+function finiteRange(arrays,logScale=false){
+  let vals=[];for(const a of arrays)for(const v of a)if(Number.isFinite(v)&&(!logScale||v>0))vals.push(v);
+  if(!vals.length)return [-1,1];vals.sort((a,b)=>a-b);
+  let lo=vals[Math.floor(.015*(vals.length-1))],hi=vals[Math.floor(.985*(vals.length-1))];
+  if(lo===hi){lo-=.5;hi+=.5}return [lo,hi];
+}
+function formatTick(v){
+  if(v===0)return"0";const a=Math.abs(v);
+  if(a>=1e4||a<1e-3)return v.toExponential(1);return (Math.round(v*1000)/1000).toString();
+}
+function setupCanvas(){
+  const r=plotCanvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  plotCanvas.width=Math.max(400,Math.round(r.width*dpr));plotCanvas.height=Math.max(350,Math.round(r.height*dpr));
+  ctx.setTransform(dpr,0,0,dpr,0,0);return {w:r.width,h:r.height};
+}
+function drawAxes(x0,y0,w,h,xmin,xmax,ymin,ymax,title,showGrid=true,log=false){
+  ctx.fillStyle="#fff";ctx.fillRect(x0,y0,w,h);
+  ctx.strokeStyle=COL.axis;ctx.lineWidth=1;ctx.strokeRect(x0,y0,w,h);
+  const tickColor="#6d7b8c";ctx.fillStyle=tickColor;ctx.font="11px Microsoft YaHei UI";ctx.textAlign="center";
+  for(let i=0;i<=5;i++){
+    const x=xmin+(xmax-xmin)*i/5,px=x0+w*i/5;
+    if(showGrid&&i>0&&i<5){ctx.strokeStyle=COL.grid;ctx.beginPath();ctx.moveTo(px,y0);ctx.lineTo(px,y0+h);ctx.stroke()}
+    ctx.fillStyle=tickColor;ctx.fillText(formatTick(x),px,y0+h+17);
+  }
+  ctx.textAlign="right";
+  for(let i=0;i<=5;i++){
+    const frac=i/5,py=y0+h*(1-frac);
+    const val=log?Math.pow(10,ymin+(ymax-ymin)*frac):ymin+(ymax-ymin)*frac;
+    if(showGrid&&i>0&&i<5){ctx.strokeStyle=COL.grid;ctx.beginPath();ctx.moveTo(x0,py);ctx.lineTo(x0+w,py);ctx.stroke()}
+    ctx.fillStyle=tickColor;ctx.fillText(formatTick(val),x0-7,py+4);
+  }
+  ctx.fillStyle=COL.ink;ctx.font="600 13px Microsoft YaHei UI";ctx.textAlign="center";ctx.fillText(title,x0+w/2,y0-9);
+}
+function drawCurve(x,y,xmin,xmax,ymin,ymax,box,color,width=2,dash=[]){
+  const{x0,y0,w,h,log=false}=box;ctx.save();ctx.beginPath();ctx.rect(x0,y0,w,h);ctx.clip();
+  ctx.beginPath();let started=false;
+  for(let i=0;i<x.length;i++){
+    const v=y[i];if(!Number.isFinite(v)){started=false;continue}
+    let yy=log?(Math.log10(Math.max(v,1e-300))-ymin)/(ymax-ymin):(v-ymin)/(ymax-ymin);
+    if(yy<-50||yy>50){started=false;continue}
+    const px=x0+w*(x[i]-xmin)/(xmax-xmin),py=y0+h*(1-yy);
+    if(!started){ctx.moveTo(px,py);started=true}else ctx.lineTo(px,py);
+  }
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.stroke();ctx.restore();
+}
+function drawLegend(items,x0,y0){
+  ctx.font="12px Microsoft YaHei UI";const lineH=20;let maxW=0;for(const it of items)maxW=Math.max(maxW,ctx.measureText(it.label).width);
+  const w=maxW+58,h=items.length*lineH+12,x=x0-w-12,y=y0+8;
+  ctx.fillStyle="rgba(255,255,255,.9)";ctx.strokeStyle="#cbd5e1";ctx.lineWidth=1;ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h);
+  items.forEach((it,i)=>{
+    const yy=y+16+i*lineH;ctx.strokeStyle=it.color;ctx.lineWidth=2;ctx.setLineDash(it.dash||[]);ctx.beginPath();ctx.moveTo(x+9,yy-4);ctx.lineTo(x+34,yy-4);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=COL.ink;ctx.textAlign="left";ctx.fillText(it.label,x+41,yy);
+  });
+}
+function findZeros(y,x,max=10){
+  const out=[];for(let i=0;i<x.length-1;i++){
+    if(!Number.isFinite(y[i])||!Number.isFinite(y[i+1]))continue;
+    if(y[i]===0||y[i]*y[i+1]<0){
+      let r=x[i];if(y[i]!==0){let a=x[i],b=x[i+1],fa=y[i];for(let k=0;k<28;k++){const m=(a+b)/2,fm=interp(x,y,m);if(fa*fm<=0){b=m}else{a=m;fa=fm}}r=(a+b)/2}
+      if(!out.length||Math.abs(r-out[out.length-1])>1e-4*Math.max(1,Math.abs(r))){out.push(r);if(out.length>=max)break}
+    }
+  }return out;
+}
+function interp(x,y,v){
+  let lo=0,hi=x.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(x[m]<=v)lo=m;else hi=m}
+  const t=(v-x[lo])/(x[hi]-x[lo]||1);return y[lo]+t*(y[hi]-y[lo]);
+}
+function draw(){
+  if($("mode").value==="verify"){
+    if($("identity").options.length===0)fillIdentities();
+  }
+  const s=stateFromUI();if(!(s.xmin<s.xmax)){setStatus("区间无效：请保证 xmin < xmax");return}
+  const {w,h}=setupCanvas(),x=makeX(s);ctx.clearRect(0,0,w,h);
+
+  if(s.mode==="verify"){
+    const d=verificationData(s,x);const title=(familyLabels()[s.family])+" · 公式数值验证";
+    const top={x0:68,y0:38,w:w-94,h:(h-105)*.67,log:false};
+    const [lo,hi]=finiteRange([d.L,d.R]);const pad=.08*(hi-lo||Math.max(1,Math.abs(hi)));const ymin=lo-pad,ymax=hi+pad;
+    drawAxes(top.x0,top.y0,top.w,top.h,s.xmin,s.xmax,ymin,ymax,title,s.grid,false);
+    drawCurve(x,d.L,s.xmin,s.xmax,ymin,ymax,top,COL.blue,2.2);
+    drawCurve(x,d.R,s.xmin,s.xmax,ymin,ymax,top,COL.orange,1.9,[7,5]);
+    drawLegend([{label:d.nameL,color:COL.blue},{label:d.nameR,color:COL.orange,dash:[7,5]}],top.x0+top.w,top.y0);
+    const bot={x0:68,y0:top.y0+top.h+43,w:w-94,h:h-(top.y0+top.h+43)-36,log:true};
+    let logs=new Float64Array(x.length);for(let i=0;i<x.length;i++)logs[i]=Math.max(Math.abs(d.residual[i]),1e-15);
+    let mn=16,mx=1;for(const v of logs)if(Number.isFinite(v)){mn=Math.min(mn,Math.log10(v));mx=Math.max(mx,Math.log10(v))}
+    mn=Math.max(-16,mn-1);mx=Math.min(2,mx+1);if(mx-mn<2){mx=mn+2}
+    drawAxes(bot.x0,bot.y0,bot.w,bot.h,s.xmin,s.xmax,mn,mx,"绝对残差 |左−右|（对数刻度）",s.grid,true);
+    drawCurve(x,logs,s.xmin,s.xmax,mn,mx,bot,COL.green,1.8);
+    const maxRes=Math.max(...Array.from(d.residual).filter(Number.isFinite));
+    $("info").textContent=`正在验证：${d.nameL}  =  ${d.nameR}\n最大数值残差：${maxRes.toExponential(3)}\n${d.note||""}\n判定方法：上图中蓝实线与橙虚线应视觉重合；下图残差应落在数值误差量级（通常 10^-8 到 10^-14）。奇异点附近允许尖峰。`;
+    return;
+  }
+
+  const d=functionData(s,x);let y1=d.a,y2=d.b,items=[{label:d.na,color:COL.blue}];
+  let [lo,hi]=finiteRange([y1]);let pad=.08*(hi-lo||Math.max(1,Math.abs(hi)));let ymin=lo-pad,ymax=hi+pad;let useLog=s.logY&&!d.complex&&Array.from(y1).filter(Number.isFinite).every(v=>v>0);
+  if(useLog){const lv=Array.from(y1).filter(v=>Number.isFinite(v)&&v>0);ymin=Math.log10(Math.min(...lv))-.08;ymax=Math.log10(Math.max(...lv))+.08}
+  const box={x0:68,y0:38,w:w-94,h:h-88,log:useLog};
+  drawAxes(box.x0,box.y0,box.w,box.h,s.xmin,s.xmax,ymin,ymax,familyLabels()[s.family],s.grid,useLog);
+  drawCurve(x,y1,s.xmin,s.xmax,ymin,ymax,box,COL.blue,2.3);
+  if(s.second&&y2){drawCurve(x,y2,s.xmin,s.xmax,ymin,ymax,box,COL.orange,1.8,[7,5]);items.push({label:d.nb,color:COL.orange,dash:[7,5]})}
+  if(s.derivative&&!d.complex){const dy=numDerivative(v=>interp(x,y1,v),x);drawCurve(x,dy,s.xmin,s.xmax,ymin,ymax,box,COL.green,1.5,[2,4]);items.push({label:"d/dx "+d.na,color:COL.green,dash:[2,4]})}
+  let roots=[];if(s.zeros&&!d.complex&&!useLog){roots=findZeros(y1,x,12);ctx.fillStyle=COL.red;for(const r of roots){const vy=interp(x,y1,r),px=box.x0+box.w*(r-s.xmin)/(s.xmax-s.xmin),py=box.y0+box.h*(1-(vy-ymin)/(ymax-ymin));ctx.beginPath();ctx.arc(px,py,4,0,2*Math.PI);ctx.fill()}}
+  drawLegend(items,box.x0+box.w,box.y0);
+  const rootLine=roots.length?"本区间内第一函数的实零点："+roots.map(v=>v.toPrecision(5)).join("， "):"本区间未标注到实零点";
+  $("info").textContent=`方程 / 定义：${d.equation}\n${d.info}\n${rootLine}\n操作建议：固定区间后只改变一个参数，先观察原点/端点，再看大范围，最后检查零点、奇偶性和渐近振幅。`;
+}
+
+function fillIdentities(){
+  const f=$("family").value,sel=$("identity"),old=sel.value;sel.innerHTML="";
+  for(const [id,label] of identities[f]){const o=document.createElement("option");o.value=id;o.textContent=label;sel.appendChild(o)}
+  if([...sel.options].some(o=>o.value===old))sel.value=old;
+}
+function setStatus(t){$("status").textContent=t}
+function applyMode(){
+  const verify=$("mode").value==="verify";$("verifyWrap").hidden=!verify;$("complexMode").disabled=verify;
+  $("second").disabled=verify;$("zeros").disabled=verify;$("derivative").disabled=verify;$("logY").disabled=verify;
+  if(verify)fillIdentities();draw();
+}
+function familyChanged(){
+  const f=$("family").value,r=ranges[f];$("xmin").value=r[0];$("xmax").value=r[1];
+  const defaults={legendre:[4,3,1],associated:[4,3,1],bessel:[3,3,1],hankel:[3,3,1],modified:[2,1.5,1],spherical:[2,3,1],half:[2,3,1],gamma:[3,3,1],erf:[3,3,1]}[f];
+  $("l").value=defaults[0];$("nu").value=defaults[1];
+  if(f==="associated"){if($("m").value<1)$("m").value=1}else $("m").value=defaults[2];
+  fillIdentities();applyMode();
+}
+function resetAll(){
+  for(const k of ["mode","family","l","nu","m","param","xmin","xmax","complexMode"])$(k).value=DEFAULTS[k];
+  for(const k of ["second","zeros","derivative","logY","grid"])$(k).checked=DEFAULTS[k];
+  fillIdentities();applyMode();
+}
+let exampleIndex=0;
+const examples=[
+  {mode:"function",family:"bessel",l:3,nu:3,m:1,xmin:.08,xmax:20,complexMode:"模 |f|"},
+  {mode:"verify",family:"bessel",identity:"rec",nu:3,xmin:.3,xmax:15},
+  {mode:"function",family:"modified",l:2,nu:1.5,m:1,xmin:.12,xmax:7,logY:true},
+  {mode:"verify",family:"modified",identity:"wronskian",nu:1.5,xmin:.4,xmax:8},
+  {mode:"function",family:"legendre",l:4,xmin:-.995,xmax:.995},
+  {mode:"verify",family:"legendre",identity:"derivative",l:4,xmin:-.95,xmax:.95},
+  {mode:"verify",family:"legendre",identity:"generating",l:8,param:.35,xmin:-.95,xmax:.95},
+  {mode:"function",family:"associated",l:5,m:2,xmin:-.99,xmax:.99},
+  {mode:"function",family:"spherical",l:2,xmin:.08,xmax:20},
+  {mode:"verify",family:"spherical",identity:"recj",l:3,xmin:.3,xmax:18},
+  {mode:"function",family:"hankel",nu:2,xmin:.1,xmax:18,complexMode:"相位 angle"},
+  {mode:"function",family:"gamma",xmin:-3.2,xmax:4},
+  {mode:"verify",family:"gamma",identity:"reflection",xmin:-2.7,xmax:3.2},
+  {mode:"function",family:"erf",xmin:-3,xmax:3},
+  {mode:"verify",family:"erf",identity:"complement",xmin:-3,xmax:3}
+];
+function nextExample(){
+  const e=examples[exampleIndex++%examples.length];
+  resetAll();
+  $("mode").value=e.mode;$("family").value=e.family;
+  if(e.l!==undefined)$("l").value=e.l;if(e.nu!==undefined)$("nu").value=e.nu;if(e.m!==undefined)$("m").value=e.m;
+  if(e.param!==undefined)$("param").value=e.param;if(e.xmin!==undefined)$("xmin").value=e.xmin;if(e.xmax!==undefined)$("xmax").value=e.xmax;if(e.complexMode)$("complexMode").value=e.complexMode;
+  $("logY").checked=!!e.logY;$("second").checked=true;$("zeros").checked=true;$("derivative").checked=false;
+  $("verifyWrap").hidden=e.mode!=="verify";fillIdentities();if(e.identity)$("identity").value=e.identity;
+  applyMode();setStatus("已载入观察例子："+(e.identity||e.family));
+}
+function savePNG(){
+  const a=document.createElement("a");a.download="special_function_plot.png";a.href=plotCanvas.toDataURL("image/png");a.click();setStatus("图像已保存到下载文件夹");
+}
+
+/* ---------- Events ---------- */
+["mode","family","identity","complexMode","second","zeros","derivative","logY","grid"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="family")familyChanged();else if(id==="mode")applyMode();else draw()}));
+["l","nu","m","param","xmin","xmax"].forEach(id=>$(id).addEventListener("input",()=>{if($("family").value==="associated")$("m").max=$("l").value;fillIdentities();draw()}));
+$("redraw").onclick=()=>draw();$("reset").onclick=resetAll;$("save").onclick=savePNG;$("nextExample").onclick=nextExample;
+window.addEventListener("resize",()=>draw());
+
+// 可选 URL 参数，便于保存某个观察状态或自动测试：
+// ?mode=verify&family=bessel&identity=rec&nu=3&xmin=0.3&xmax=15
+const q=new URLSearchParams(location.search);
+if(q.get("family")&&ranges[q.get("family")]){
+  $("family").value=q.get("family");const rr=ranges[q.get("family")];$("xmin").value=rr[0];$("xmax").value=rr[1];
+}
+for(const k of ["mode","l","nu","m","param","xmin","xmax","complexMode"]){
+  if(q.get(k)!==null)$(k).value=q.get(k);
+}
+for(const k of ["second","zeros","derivative","logY","grid"]){
+  if(q.get(k)!==null)$(k).checked=q.get(k)!=="0"&&q.get(k)!=="false";
+}
+fillIdentities();
+if(q.get("identity"))$("identity").value=q.get("identity");
+applyMode();
+</script>
+</body>
+</html>

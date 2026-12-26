@@ -1,0 +1,15 @@
+# MATLAB / Octave autosaves
+*.asv
+*.m~
+octave-workspace
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Temporary render and model files
+*.tmp
+*.log
+node_modules/
